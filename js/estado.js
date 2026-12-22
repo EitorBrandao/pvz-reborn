@@ -62,7 +62,7 @@ function novoEstado() {
     invasao: null,
     feira: { dia: '', comprados: [] },
     herbario: { pegas: [] },
-    labirinto: { melhor: 0, coringa: 0, run: null },
+    labirinto: { melhor: 0, coringa: 0, run: null, bau: [], selos: [] },
     arena: null,
     ronda: { mudas: [], destino: null, plantas: [], replantar: dados.rotina.ronda.replantarPadrao, variar: false },
     viveiro: { prontos: [], atual: null, fila: [], avisos: [] },
@@ -86,6 +86,7 @@ function completar(salvo) {
     for (const no of Object.keys(r.talentos)) if (!evo.noTalento(dados, base, no, r)) delete r.talentos[no];
   }
   e.viveiro = limparViveiro(e.viveiro);
+  e.labirinto = completarLabirinto(e.labirinto);
   while (e.canteiro.length < dados.rotina.canteiro.vasos + efeitoDe(e.viveiro.prontos, 'vasoExtra')) e.canteiro.push(null);
   // Ronda: saves antigos lembram a muda que está em cada vaso e a expedição que está viajando
   if (!e.ronda) e.ronda = novoEstado().ronda;
@@ -580,23 +581,40 @@ function registrarArena(batalha, vitoria) {
 }
 
 // ---------- Labirinto das Raízes ----------
-// A corrida fica salva em estado.labirinto.run (etapa: portas, bencao, recruta, evento ou fim).
+// A corrida fica salva em estado.labirinto.run (etapa: portas, bencao, reliquia, recruta, evento ou fim).
 
 const cfgLab = () => dados.labirinto;
+
+// Saves de antes das Relíquias não têm Baú, selos nem mochila (inclusive com uma corrida em andamento)
+function completarLabirinto(salvo) {
+  const l = { ...novoEstado().labirinto, ...salvo };
+  const validas = (lista) => [...new Set(Array.isArray(lista) ? lista : [])].filter((id) => cfgLab().reliquias.some((r) => r.id === id));
+  l.bau = validas(l.bau);
+  l.selos = validas(l.selos);
+  if (l.run) {
+    l.run.reliquias = validas(l.run.reliquias);
+    if (!l.run.partida) l.run.partida = null;
+    if (!Array.isArray(l.run.chefes)) l.run.chefes = lab.sortearChefes(dados);
+  }
+  return l;
+}
 
 export function labirinto() {
   return estado.labirinto;
 }
 
-export function iniciarLabirinto(ids) {
+// "reliquia" (opcional): id de uma peça do Baú pra começar a corrida com ela.
+export function iniciarLabirinto(ids, reliquia = null) {
   const c = cfgLab();
   if (estado.labirinto.run) return { ok: false, erro: 'labirintoEmAndamento' };
   const validos = ids.filter((id) => estado.colecao[id] && !emExpedicao(id));
   if (!validos.length || validos.length > c.plantasInicio) return { ok: false, erro: 'labirintoTime' };
+  const partida = estado.labirinto.bau.includes(reliquia) ? reliquia : null;
   const run = {
     andar: 0, andaresVencidos: 0, time: lab.posicionarTime(validos, dados),
     vidas: Object.fromEntries(validos.map((id) => [id, 1])),
     bencaos: [], moedas: 0, sementesExtra: 0, etapa: 'portas', portas: [], venceu: false,
+    reliquias: partida ? [partida] : [], partida, chefes: lab.sortearChefes(dados),
   };
   run.poderMedio = lab.poderDoTime(run, dados, estado.colecao);
   run.portas = lab.gerarPortas(0, run, dados, estado.colecao, emExpedicao);
@@ -656,7 +674,23 @@ function avancarLabirinto(run) {
 export function escolherBencaoLabirinto(id) {
   const run = estado.labirinto.run;
   if (!run || run.etapa !== 'bencao' || !run.opcoes.includes(id)) return { ok: false };
-  run.bencaos.push(id);
+  if (cfgLab().reliquias.some((r) => r.id === id)) guardarReliquia(run, id); // a Elite às vezes oferece uma
+  else run.bencaos.push(id);
+  avancarLabirinto(run);
+  salvarAgora();
+  return { ok: true };
+}
+
+// Vai pra mochila da corrida e pro Baú na hora: perder ou desistir depois não tira a peça
+function guardarReliquia(run, id) {
+  run.reliquias.push(id);
+  if (!estado.labirinto.bau.includes(id)) estado.labirinto.bau.push(id);
+}
+
+export function escolherReliquiaLabirinto(id) {
+  const run = estado.labirinto.run;
+  if (!run || run.etapa !== 'reliquia' || !run.opcoes.includes(id)) return { ok: false };
+  guardarReliquia(run, id);
   avancarLabirinto(run);
   salvarAgora();
   return { ok: true };
@@ -709,9 +743,18 @@ function registrarLabirinto(batalha, vitoria, vidas) {
     if (batalha.sala === 'elite') {
       run.etapa = 'bencao';
       run.opcoes = lab.opcoesBencao(run, dados, true);
+      if (Math.random() < c.chanceReliquiaElite) {
+        // a bênção comum (última opção) dá lugar a uma relíquia
+        const [achada] = lab.opcoesReliquia(run, dados, estado.labirinto.bau, 1);
+        if (achada) run.opcoes = [...run.opcoes.slice(0, -1), achada];
+      }
     } else {
       if (batalha.sala === 'chefe') curarTime(run, c.chefeCura);
-      avancarLabirinto(run);
+      const tesouro = batalha.sala === 'chefe' && c.andaresReliquia.includes(batalha.andar) ? lab.opcoesReliquia(run, dados, estado.labirinto.bau) : [];
+      if (tesouro.length) {
+        run.etapa = 'reliquia';
+        run.opcoes = tesouro;
+      } else avancarLabirinto(run);
     }
   }
   salvarAgora();
@@ -727,10 +770,12 @@ export function receberLabirinto() {
   estado.inventario.semente_labirinto = (estado.inventario.semente_labirinto || 0) + p.sementes;
   estado.labirinto.coringa += p.pontos;
   estado.labirinto.melhor = Math.max(estado.labirinto.melhor, run.andaresVencidos);
+  const selo = run.venceu && run.partida && !estado.labirinto.selos.includes(run.partida) ? run.partida : null;
+  if (selo) estado.labirinto.selos.push(selo);
   estado.labirinto.run = null;
   contar('labirinto');
   salvarAgora();
-  return { ok: true, ...p, andares: run.andaresVencidos, venceu: run.venceu };
+  return { ok: true, ...p, andares: run.andaresVencidos, venceu: run.venceu, selo };
 }
 
 export function abandonarLabirinto() {

@@ -215,6 +215,96 @@ export function simular(unidades, cfg, semente) {
       efeitos.push({ alvo: uid, tipo: 'status', status: a.status });
     }
   }
+
+  // ---------- Relíquias do Labirinto ----------
+  // Só valem pro lado das plantas. Cada uma tem teto de disparos por sala ("max"), e nenhuma dispara
+  // outra: os efeitos mexem direto nas unidades, sem passar por bater() nem pela cura das habilidades.
+  const reliquias = (cfg.reliquias || []).map((r) => ({ ...r, usos: 0 }));
+  const EFEITO_RELIQUIA = {
+    energiaPropria: (r, { autor }) => (autor && autor.vida > 0 ? darEnergia([autor], r.valor) : []),
+    energiaAliadas: (r, { alvo }) => darEnergia(vivos('planta').filter((u) => u !== alvo), r.valor),
+    curaFerida: (r) => curarFracao(vivos('planta').sort((a, b) => a.vida / a.vidaMax - b.vida / b.vidaMax).slice(0, 1), r.valor),
+    curaTime: (r) => curarFracao(vivos('planta'), r.valor),
+    tiraEnergia(r, { alvo }) {
+      const valor = alvo.vida > 0 ? Math.min(r.valor, alvo.seiva) : 0;
+      alvo.seiva -= valor;
+      return valor > 0 ? [{ alvo: alvo.uid, valor }] : [];
+    },
+    sobraEscudo(r, { alvo, sobra }) {
+      const valor = Math.round(Math.min(sobra, alvo.vidaMax * r.tetoVida));
+      if (valor < 1) return [];
+      alvo.escudo += valor;
+      alvo.escudoTurnos = Math.max(alvo.escudoTurnos, r.turnos);
+      return [{ alvo: alvo.uid, valor, escudoDepois: alvo.escudo }];
+    },
+    sobraEnergia: (r, { alvo, sobra }) => darEnergia([alvo], Math.min(r.valor, Math.round((sobra / alvo.vidaMax) * 100))),
+    passaStatus(r, { status }) {
+      const nomes = r.passa.filter((n) => status[n]);
+      const outras = vivos('praga');
+      if (!nomes.length || !outras.length) return [];
+      const nova = outras[Math.floor(rng() * outras.length)];
+      for (const n of nomes) {
+        const antes = nova.status[n] || { valor: 0, turnos: 0 };
+        nova.status[n] = { valor: Math.max(antes.valor, status[n].valor), turnos: Math.max(antes.turnos, status[n].turnos) };
+      }
+      return [{ alvo: nova.uid, passou: nomes }];
+    },
+    tonteia(r, { status, controlada }) {
+      const outras = vivos('praga');
+      if (!outras.length || !(controlada || Object.keys(status).some((n) => !BONS.includes(n)))) return [];
+      const nova = outras[Math.floor(rng() * outras.length)];
+      nova.sono = Math.max(nova.sono, r.turnos);
+      return [{ alvo: nova.uid, tonto: true }];
+    },
+    segura(r, { alvo }) {
+      if (alvo.vida > 0) return [];
+      alvo.vida = 1;
+      return [{ alvo: alvo.uid, vidaDepois: 1 }];
+    },
+  };
+
+  function darEnergia(quem, valor) {
+    return quem.filter((u) => u.seiva < 100 && valor > 0).map((u) => {
+      const dado = Math.min(valor, 100 - u.seiva);
+      u.seiva += dado;
+      return { alvo: u.uid, valor: dado };
+    });
+  }
+
+  function curarFracao(quem, fracao) {
+    return quem.filter((u) => u.vida < u.vidaMax).map((u) => {
+      const valor = Math.min(u.vidaMax - u.vida, Math.max(1, Math.round(u.vidaMax * fracao)));
+      u.vida += valor;
+      return { alvo: u.uid, valor, vidaDepois: u.vida };
+    });
+  }
+
+  function disparar(gatilho, ctx, efeitos) {
+    for (const r of reliquias) {
+      if (r.gatilho !== gatilho || r.usos >= r.max) continue;
+      if (gatilho === 'quaseCaiu' && r.limite && ctx.alvo.vida / ctx.alvo.vidaMax >= r.limite) continue;
+      const feitos = EFEITO_RELIQUIA[r.efeito](r, ctx);
+      if (!feitos.length) continue; // não teve efeito: não gasta o disparo
+      r.usos += 1;
+      for (const f of feitos) efeitos.push({ tipo: 'reliquia', id: r.id, ...f });
+    }
+  }
+
+  // Uma praga caiu. "autor" = a planta que derrubou (null se foi veneno ou queimadura).
+  function pragaCaiu(praga, autor, efeitos, status = praga.status) {
+    if (praga.lado !== 'praga' || !reliquias.length) return;
+    disparar('aoDerrubar', { alvo: praga, autor }, efeitos);
+    disparar('statusAoCair', { alvo: praga, status, controlada: praga.sono > 0 || praga.lento > 0 }, efeitos);
+  }
+
+  // Uma planta perdeu vida: pode ser a hora do Espantalho ou do Sino. Os avisos vão pra "depois",
+  // porque o dano precisa aparecer antes na tela.
+  function plantaFerida(planta) {
+    const depois = [];
+    if (planta.lado === 'planta' && reliquias.length) disparar('quaseCaiu', { alvo: planta }, depois);
+    return depois;
+  }
+
   const acabou = () => !vivos('planta').length || !vivos('praga').length;
 
   function foto() {
@@ -266,13 +356,20 @@ export function simular(unidades, cfg, semente) {
     alvo.escudo -= absorvido;
     const resto = dano - absorvido;
     alvo.vida = Math.max(0, alvo.vida - resto);
+    const socorro = plantaFerida(alvo);
     alvo.seiva = Math.min(100, alvo.seiva + cfg.seivaAoApanhar);
-    efeitos.push({ alvo: alvo.uid, tipo: 'dano', valor: dano, critico, eficaz, absorvido, vidaDepois: alvo.vida, morreu: alvo.vida === 0 });
+    efeitos.push({ alvo: alvo.uid, tipo: 'dano', valor: dano, critico, eficaz, absorvido, vidaDepois: alvo.vida, morreu: alvo.vida === 0 }, ...socorro);
+    if (atacante.lado === 'planta') {
+      if (critico) disparar('aoCritico', { alvo, autor: atacante }, efeitos);
+      if (alvo.vida === 0) pragaCaiu(alvo, atacante, efeitos);
+    }
 
     if (alvo.reflete > 0 && resto > 0 && atacante.vida > 0) {
       const volta = Math.max(1, Math.round(resto * alvo.reflete));
       atacante.vida = Math.max(0, atacante.vida - volta);
-      efeitos.push({ alvo: atacante.uid, tipo: 'dano', valor: volta, critico: false, absorvido: 0, reflexo: true, vidaDepois: atacante.vida, morreu: atacante.vida === 0 });
+      const socorroVolta = plantaFerida(atacante);
+      efeitos.push({ alvo: atacante.uid, tipo: 'dano', valor: volta, critico: false, absorvido: 0, reflexo: true, vidaDepois: atacante.vida, morreu: atacante.vida === 0 }, ...socorroVolta);
+      if (atacante.vida === 0) pragaCaiu(atacante, alvo, efeitos);
     }
   }
 
@@ -312,8 +409,10 @@ export function simular(unidades, cfg, semente) {
         const feridos = aliados(u).sort((a, b) => a.vida / a.vidaMax - b.vida / b.vidaMax).slice(0, h.alvos || 1);
         const valor = Math.round(u.atq * h.mult);
         for (const ferido of feridos) {
+          const sobra = valor - (ferido.vidaMax - ferido.vida);
           ferido.vida = Math.min(ferido.vidaMax, ferido.vida + valor);
           efeitos.push({ alvo: ferido.uid, tipo: 'cura', valor, vidaDepois: ferido.vida });
+          if (sobra > 0 && u.lado === 'planta') disparar('curaSobra', { alvo: ferido, sobra }, efeitos);
         }
         break;
       }
@@ -427,6 +526,7 @@ export function simular(unidades, cfg, semente) {
   function tickStatus() {
     if (acabou()) return;
     const efeitos = [];
+    const quedas = []; // pragas que caíram por veneno ou queimadura nesta rodada
     for (const u of unidades) {
       if (u.vida <= 0) continue;
       for (const nome of ['veneno', 'queimadura']) {
@@ -434,7 +534,9 @@ export function simular(unidades, cfg, semente) {
         if (!st || u.vida <= 0) continue;
         const dano = Math.min(u.vida, st.valor);
         u.vida -= dano;
-        efeitos.push({ alvo: u.uid, tipo: 'dano', valor: dano, critico: false, absorvido: 0, [nome]: true, porStatus: nome, vidaDepois: u.vida, morreu: u.vida === 0 });
+        const socorro = plantaFerida(u);
+        if (u.vida === 0) quedas.push({ u, status: structuredClone(u.status) });
+        efeitos.push({ alvo: u.uid, tipo: 'dano', valor: dano, critico: false, absorvido: 0, [nome]: true, porStatus: nome, vidaDepois: u.vida, morreu: u.vida === 0 }, ...socorro);
       }
       const rg = u.status.regeneracao;
       if (rg && u.vida > 0) {
@@ -446,6 +548,8 @@ export function simular(unidades, cfg, semente) {
     for (const u of unidades) {
       for (const nome of Object.keys(u.status)) if (--u.status[nome].turnos <= 0) delete u.status[nome];
     }
+    // depois da conta das rodadas, pro efeito que pulou não perder uma rodada nem agir duas vezes
+    for (const q of quedas) pragaCaiu(q.u, null, efeitos, q.status);
     if (efeitos.length) eventos.push({ tipo: 'status', efeitos, snap: foto() });
   }
 

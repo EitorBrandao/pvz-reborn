@@ -437,6 +437,18 @@
         "texto": "Arrisque a sorte."
       }
     },
+    "andarChefeReliquia": "Um chefe guarda a única porta deste andar, e um tesouro também!",
+    "bauTitulo": "🗝️ Baú de relíquias ({n}/{total})",
+    "bauVazio": "O chefe do andar 4 guarda a primeira relíquia. O que você achar fica aqui pra sempre.",
+    "bauSemEscolha": "Toque numa relíquia pra começar a corrida com ela.",
+    "bauEscolha": "Começar com <b>{emoji} {nome}</b>. {texto}",
+    "bauFalta": "???",
+    "reliquiaTitulo": "👑 O chefe guardava um tesouro",
+    "reliquiaTexto": "Escolha 1 relíquia. Ela entra na mochila e fica no seu Baú pra sempre.",
+    "reliquiaNova": "Nova",
+    "reliquiaNoBau": "No Baú",
+    "reliquiaGuardada": "{emoji} {nome} entrou na mochila!",
+    "seloGanho": "🏆 Selo novo: {emoji} {nome}!",
     "bencaoTitulo": "Escolha um prêmio",
     "bencaoTexto": "Vale pra todas as plantas até o fim da corrida. 💀 = maldito, com preço.",
     "recrutaTitulo": "Quem entra no time?",

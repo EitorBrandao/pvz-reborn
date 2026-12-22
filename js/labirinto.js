@@ -50,7 +50,28 @@ export function bonusDoRun(run, dados) {
   return b;
 }
 
-// Três portas pro andar
+// ---------- Relíquias ----------
+const reliquiaPorId = (id, dados) => dados.labirinto.reliquias.find((r) => r.id === id);
+const daMochila = (run, dados) => (run.reliquias || []).map((id) => reliquiaPorId(id, dados)).filter(Boolean);
+
+// Relíquias que agem dentro da luta (as de porta ficam de fora), pro simular()
+export function reliquiasDaBatalha(batalha, dados) {
+  return daMochila(batalha.labirinto || {}, dados).filter((r) => r.gatilho !== 'portas');
+}
+
+// Opções pra escolher: nunca as da mochila, e primeiro as que ainda faltam no Baú
+export function opcoesReliquia(run, dados, bau, quantas = dados.labirinto.reliquiasOpcoes) {
+  if (run.reliquias.length >= dados.labirinto.reliquiasMax) return [];
+  const livres = embaralhar(dados.labirinto.reliquias.map((r) => r.id).filter((id) => !run.reliquias.includes(id)));
+  return [...livres.filter((id) => !bau.includes(id)), ...livres.filter((id) => bau.includes(id))].slice(0, quantas);
+}
+
+// Um chefe diferente pra cada andar de chefe
+export function sortearChefes(dados) {
+  return embaralhar(dados.pragas.filter((p) => p.chefe).map((p) => p.id)).slice(0, dados.labirinto.chefes.length);
+}
+
+// Portas do andar (a Bússola de Cipó põe mais uma; a Lanterna garante uma porta boa)
 export function gerarPortas(andar, run, dados, colecao, emViagem = () => false) {
   const c = dados.labirinto;
   if (c.chefes.includes(andar + 1)) return [{ t: 'chefe' }];
@@ -58,7 +79,9 @@ export function gerarPortas(andar, run, dados, colecao, emViagem = () => false) 
   const pool = c.portas.filter((p) => (p.desdeAndar || 0) <= andar + 1 && (p.t !== 'recruta' || (run.time.length < c.plantasMax && livres.length)));
   const escolhidas = [];
   const tentativas = [...pool];
-  while (escolhidas.length < 3 && tentativas.length) {
+  const reliquias = daMochila(run, dados);
+  const quantas = c.portasPorAndar + reliquias.filter((r) => r.efeito === 'portaExtra').reduce((s, r) => s + r.valor, 0);
+  while (escolhidas.length < quantas && tentativas.length) {
     const total = tentativas.reduce((s, p) => s + p.peso, 0);
     let r = Math.random() * total;
     const i = tentativas.findIndex((p) => (r -= p.peso) < 0);
@@ -66,6 +89,14 @@ export function gerarPortas(andar, run, dados, colecao, emViagem = () => false) 
     escolhidas.push({ t: p.t });
   }
   if (!escolhidas.some((p) => p.t === 'batalha' || p.t === 'elite')) escolhidas[0] = { t: 'batalha' };
+  const lanterna = reliquias.find((r) => r.efeito === 'portaBoa');
+  if (lanterna && !escolhidas.some((p) => lanterna.portasBoas.includes(p.t))) {
+    // não troca a única porta de luta
+    const luta = (p) => p.t === 'batalha' || p.t === 'elite';
+    const ultima = escolhidas.length - 1;
+    const i = luta(escolhidas[ultima]) && escolhidas.filter(luta).length === 1 ? 0 : ultima;
+    escolhidas[i] = { t: sortearDe(lanterna.portasBoas) };
+  }
   return escolhidas;
 }
 
@@ -95,7 +126,8 @@ export function gerarBatalha(run, tipo, dados, colecao) {
   let qtd = c.inimigosPorAndar[Math.min(andar, c.inimigosPorAndar.length - 1)];
   if (tipo === 'chefe') {
     const n = c.chefes.indexOf(andar + 1);
-    ids.push(chefes[(n < 0 ? 0 : n) % chefes.length].id);
+    const sorteado = chefes.find((p) => p.id === run.chefes?.[n]);
+    ids.push((sorteado || chefes[(n < 0 ? 0 : n) % chefes.length]).id);
     qtd = 1 + c.chefeAjudantes[Math.max(0, n)];
   } else if (tipo === 'elite') qtd = Math.min(5, qtd + 1);
   while (ids.length < qtd) ids.push(sortearDe(pool).id);
@@ -126,7 +158,7 @@ export function gerarBatalha(run, tipo, dados, colecao) {
     time: run.time,
     maxRodadas: c.maxRodadas,
     multPragas: fraqueza < 1 ? { vida: fraqueza, atq: fraqueza } : null,
-    labirinto: { vidas: { ...run.vidas }, mods: bonusDoRun(run, dados) },
+    labirinto: { vidas: { ...run.vidas }, mods: bonusDoRun(run, dados), reliquias: [...(run.reliquias || [])] },
     inimigos,
     recompensa: { moedas: 0, xp: 0, orvalho: 0 },
     cartas: [],

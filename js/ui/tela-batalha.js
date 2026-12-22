@@ -1,5 +1,6 @@
 // Desenha e anima a batalha no Canvas, tocando os eventos calculados em batalha.js.
 
+import { reliquiasDaBatalha } from '../labirinto.js';
 import { $, mostrarTela, avisar, sortear, preencher, curto } from './comum.js';
 import * as jogo from '../estado.js';
 import { prepararBatalha, simular, rolarCartas, criarRng } from '../batalha.js';
@@ -96,7 +97,11 @@ export function comecarBatalha(batalha) {
   const unidades = prepararBatalha(batalha, jogo.estado.time, dados, jogo.estado.colecao);
   unidadesAtuais = unidades;
   const semente = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const resultado = simular(structuredClone(unidades), batalha.maxRodadas ? { ...dados.config.batalha, maxRodadas: batalha.maxRodadas } : dados.config.batalha, semente);
+  const resultado = simular(structuredClone(unidades), {
+    ...dados.config.batalha,
+    maxRodadas: batalha.maxRodadas || dados.config.batalha.maxRodadas,
+    reliquias: reliquiasDaBatalha(batalha, dados),
+  }, semente);
   const chefe = batalha.tipo === 'invasao' && unidades.find((u) => u.lado === 'praga' && u.id === batalha.idChefe);
   chefeInvasao = chefe ? { uid: chefe.uid, vida: chefe.vida } : null;
 
@@ -320,6 +325,7 @@ function mostrarEfeito(ef) {
     if (ef.morreu) som.tocarSom('morte');
     else if (ef.porStatus) som.tocarStatus(ef.porStatus, true);
     else if (ef.tipo === 'status') som.tocarStatus(ef.status);
+    else if (ef.tipo === 'reliquia') som.tocarStatus(ef.id);
     else if (ef.tipo === 'dano') som.tocarSom(ef.reflexo ? 'reflexo' : ef.critico ? 'critico' : 'golpe');
     else som.tocarSom(ef.tipo);
   }
@@ -379,6 +385,15 @@ function mostrarEfeito(ef) {
       if (!lista.includes(ef.status)) v.status = [...lista, ef.status];
       selos.push({ x: v.x, y: v.y - raio * 0.4, nome: ef.status, t0: agora(), dur: 900 / vel() });
       if (st) flutuar(v.x, v.y - raio * 1.4, st.nome, ef.status === 'regeneracao' ? '#7dff6a' : '#ffb0e0', 18);
+      break;
+    }
+    case 'reliquia': {
+      const r = dados.labirinto.reliquias.find((x) => x.id === ef.id);
+      if (ef.vidaDepois) v.vida = ef.vidaDepois;
+      if (ef.escudoDepois) v.escudo = ef.escudoDepois;
+      if (ef.tonto) v.sono = 1;
+      anel(v.x, v.y, '#d9a5ff', raio * 0.4, raio * 1.9, 650);
+      flutuar(v.x, v.y - raio * 1.7, `${r.emoji} ${preencher(r.flutua, { valor: ef.valor })}`, '#e6c4ff', 20);
       break;
     }
     case 'seiva':

@@ -177,6 +177,150 @@
    }
   }
  ],
+ "reliquias": [
+  {
+   "id": "raiz_faminta",
+   "nome": "Raiz Faminta",
+   "emoji": "🥕",
+   "texto": "Quem derruba uma praga ganha 40 de energia.",
+   "gatilho": "aoDerrubar",
+   "efeito": "energiaPropria",
+   "valor": 40,
+   "max": 3,
+   "flutua": "+{valor} ⚡"
+  },
+  {
+   "id": "colmeia",
+   "nome": "Colmeia de Bolso",
+   "emoji": "🐝",
+   "texto": "Todo acerto crítico cura a aliada mais ferida em 8% da vida.",
+   "gatilho": "aoCritico",
+   "efeito": "curaFerida",
+   "valor": 0.08,
+   "max": 6,
+   "flutua": "+{valor}"
+  },
+  {
+   "id": "casca_noz",
+   "nome": "Casca de Noz",
+   "emoji": "🥜",
+   "texto": "Cura que sobra vira escudo por 2 rodadas.",
+   "gatilho": "curaSobra",
+   "efeito": "sobraEscudo",
+   "tetoVida": 0.25,
+   "turnos": 2,
+   "max": 4,
+   "flutua": "🛡️ +{valor}"
+  },
+  {
+   "id": "frasco",
+   "nome": "Frasco Rachado",
+   "emoji": "🧪",
+   "texto": "O veneno e a queimadura de uma praga que cai pulam pra outra.",
+   "gatilho": "statusAoCair",
+   "efeito": "passaStatus",
+   "passa": [
+    "veneno",
+    "queimadura"
+   ],
+   "max": 4,
+   "flutua": "Pulou!"
+  },
+  {
+   "id": "espantalho",
+   "nome": "Espantalho Velho",
+   "emoji": "👒",
+   "texto": "A primeira planta que cairia na sala fica com 1 de vida.",
+   "gatilho": "quaseCaiu",
+   "efeito": "segura",
+   "max": 1,
+   "flutua": "Fica em pé!"
+  },
+  {
+   "id": "bussola",
+   "nome": "Bússola de Cipó",
+   "emoji": "🧭",
+   "texto": "Cada andar mostra 4 portas em vez de 3.",
+   "gatilho": "portas",
+   "efeito": "portaExtra",
+   "valor": 1
+  },
+  {
+   "id": "regador",
+   "nome": "Regador da Dona Flora",
+   "emoji": "🪣",
+   "texto": "Cada praga derrubada cura o time todo em 4% da vida.",
+   "gatilho": "aoDerrubar",
+   "efeito": "curaTime",
+   "valor": 0.04,
+   "max": 4,
+   "flutua": "+{valor}"
+  },
+  {
+   "id": "ferrao",
+   "nome": "Ferrão Guardado",
+   "emoji": "🦂",
+   "texto": "Todo acerto crítico tira 30 de energia da praga.",
+   "gatilho": "aoCritico",
+   "efeito": "tiraEnergia",
+   "valor": 30,
+   "max": 5,
+   "flutua": "-{valor} ⚡"
+  },
+  {
+   "id": "cabaca",
+   "nome": "Cabaça Cheia",
+   "emoji": "🏺",
+   "texto": "Cura que sobra vira energia pra quem foi curado: 1 pra cada 1% da vida, no máximo 40.",
+   "gatilho": "curaSobra",
+   "efeito": "sobraEnergia",
+   "valor": 40,
+   "max": 4,
+   "flutua": "+{valor} ⚡"
+  },
+  {
+   "id": "esporo",
+   "nome": "Esporo Dormido",
+   "emoji": "🍄",
+   "texto": "Praga que cai com algum efeito ruim deixa outra praga tonta por 1 rodada.",
+   "gatilho": "statusAoCair",
+   "efeito": "tonteia",
+   "turnos": 1,
+   "max": 2,
+   "flutua": "Tonto!"
+  },
+  {
+   "id": "sino",
+   "nome": "Sino Rachado",
+   "emoji": "🔔",
+   "texto": "A primeira planta que ficar abaixo de 30% da vida dá 50 de energia pras outras.",
+   "gatilho": "quaseCaiu",
+   "efeito": "energiaAliadas",
+   "limite": 0.3,
+   "valor": 50,
+   "max": 1,
+   "flutua": "+{valor} ⚡"
+  },
+  {
+   "id": "lanterna",
+   "nome": "Lanterna de Vagalume",
+   "emoji": "🏮",
+   "texto": "Uma das portas é sempre Clareira ou Bênção.",
+   "gatilho": "portas",
+   "efeito": "portaBoa",
+   "portasBoas": [
+    "descanso",
+    "bencao"
+   ]
+  }
+ ],
+ "reliquiasMax": 3,
+ "reliquiasOpcoes": 3,
+ "andaresReliquia": [
+  4
+ ],
+ "chanceReliquiaElite": 0.25,
+ "portasPorAndar": 3,
  "eventos": [
   {
    "id": "fonte",

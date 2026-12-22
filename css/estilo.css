@@ -954,6 +954,17 @@ body {
 .lab-porta { text-align: left; }
 .lab-porta small { display: block; font-weight: 400; opacity: .9; }
 .lab-premio { font-weight: 700; }
+.btn-reliquia { background: #8447bd; }
+.lab-porta em { float: right; font-style: normal; font-size: .8rem; background: #ffd23a; color: #3a2600; border-radius: 9px; padding: 1px 7px; text-shadow: none; }
+.lab-mochila { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 0 0 8px; }
+.lab-mochila button, .lab-mochila span { width: 40px; height: 40px; border-radius: 11px; font-size: 1.25rem; padding: 0; }
+.lab-mochila span { border: 2px dashed rgba(255, 255, 255, .6); }
+.lab-mochila button { border: 2px solid #fff; background: #8447bd; cursor: pointer; }
+.lab-bau { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.lab-bau button { position: relative; height: 56px; padding: 0; border-radius: 14px; border: 3px solid var(--terra); background: var(--bege); color: var(--escuro); font-family: inherit; font-size: 1.6rem; cursor: pointer; }
+.lab-bau button:disabled { background: rgba(0, 0, 0, .35); color: #fff; border-style: dashed; font-size: 1rem; font-weight: 700; cursor: default; }
+.lab-bau button[aria-pressed="true"] { background: #8447bd; border-color: #fff; }
+.lab-bau i { position: absolute; right: -2px; top: -6px; font-style: normal; font-size: 1rem; }
 .grade-plantas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .selos-detalhe { position: static; transform: none; justify-content: flex-start; margin-top: 2px; }
 .selos-detalhe .selo { font-size: .85rem; padding: 2px 10px; }

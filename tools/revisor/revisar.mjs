@@ -216,6 +216,24 @@ try {
   for (const n of nos) if (!ramos.has(n.ramo)) erro('viveiro', `o nó "${n.id}" está no ramo "${n.ramo}", que não existe`);
 }
 
+// ---------- 10c. Relíquias do Labirinto ----------
+{
+  const lab = dados.labirinto || {};
+  const lista = lab.reliquias || [];
+  const ids = new Set(lista.map((r) => r.id));
+  const outros = new Set([...(lab.bencaos || []), ...(lab.malditas || [])].map((b) => b.id));
+  const gatilhos = { aoDerrubar: ['energiaPropria', 'curaTime'], aoCritico: ['curaFerida', 'tiraEnergia'], curaSobra: ['sobraEscudo', 'sobraEnergia'], statusAoCair: ['passaStatus', 'tonteia'], quaseCaiu: ['segura', 'energiaAliadas'], portas: ['portaExtra', 'portaBoa'] };
+  if (ids.size !== lista.length) erro('relíquia', 'tem relíquia com id repetido em data/labirinto.json');
+  for (const r of lista) {
+    if (outros.has(r.id)) erro('relíquia', `"${r.id}" também é id de bênção: precisam ser diferentes`);
+    if (!gatilhos[r.gatilho]?.includes(r.efeito)) erro('relíquia', `"${r.id}" usa gatilho "${r.gatilho}" com efeito "${r.efeito}", que o jogo não conhece (relíquia nunca dá Semente nem moeda)`);
+    if (r.gatilho === 'portas') continue;
+    if (!(Number.isInteger(r.max) && r.max >= 1 && r.max <= 6)) erro('relíquia', `"${r.id}" precisa de teto de disparos por sala ("max", de 1 a 6)`);
+    if (!r.flutua) erro('relíquia', `"${r.id}" não tem o texto que aparece na luta ("flutua")`);
+    if (!new RegExp(`\\bstatus_${r.id}\\s*\\(`).test(som)) erro('som', `a relíquia "${r.id}" não tem som próprio (status_${r.id}) em js/som.js`);
+  }
+}
+
 // ---------- 11. Novidades e plano ----------
 const novidades = dados.changelog || [];
 if (versaoCfg && !novidades.some((n) => n.versao === versaoCfg)) aviso('novidades', `data/changelog.json não tem a versão ${versaoCfg}: o jogador não vai ver o que mudou`);
