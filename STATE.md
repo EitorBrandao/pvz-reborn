@@ -2,12 +2,13 @@
 
 Memória entre sessões. Máximo 40 linhas por tarefa. Sessão nova: leia isto primeiro.
 
-## Tarefa atual: Relíquias do Labirinto (aguardando aprovação do dono)
+## Tarefa atual: Relíquias do Labirinto (v0.17.0, aprovada e publicada)
 
-- Artefato antes/depois: https://claude.ai/artifact/NTzBxvKCXdUpTu6mCyqGKL (batalha animada, 4 telas, lista das 12, regras). Código do jogo ainda NÃO mexido.
-- Do texto do dono: Raiz Faminta, Colmeia de Bolso, Casca de Noz, Frasco Rachado, Espantalho Velho, Bússola de Cipó. Sugeridas por Claude: Regador da Dona Flora, Ferrão Guardado, Cabaça Cheia, Esporo Dormido, Sino Rachado, Lanterna de Vagalume.
-- Propostas a confirmar: Elite troca a bênção comum por relíquia em 25%; mochila cheia (3) = Elite não oferece; chefes dos andares 4 e 8 sorteados sem repetir; escudo da Noz soma (Vitória-Régia dá escudo, não cura); faixa de vitória = até +10 pontos sobre hoje com 1 peça e até +15 com dupla.
-- Falta: aprovação; depois JSON, labirinto.js, batalha.js, estado.js (completar() dentro de labirinto e run), telas, sons, regra no revisor, simulação e teste por subagente, versão nova.
+- Aprovado pelo dono no artefato https://claude.ai/artifact/NTzBxvKCXdUpTu6mCyqGKL: 12 relíquias, Elite troca a bênção comum por relíquia em 25%, mochila de 3, faixa de vitória de até +10 pontos (uma peça) e +15 (dupla).
+- Feito: `reliquias` em `data/labirinto.json` (gatilho + efeito + `max` por sala), `disparar()` em `js/batalha.js`, Baú/selos/mochila em `js/estado.js` (`completarLabirinto`), telas, sons `status_<id>`, regra no revisor, chefes 4 e 8 sorteados (`run.chefes`).
+- Números baixados pela simulação: Regador 1,5% (max 2), Colmeia 3% (max 3), Bússola até o andar 6. Baixar mais que isso ou subir exige simular de novo.
+- Sabido: Casca de Noz e Cabaça só disparam com curandeira (Babosa, Lírio); Frasco, Ferrão e Esporo mudam pouco a vitória (até 1 ponto). Dupla Colmeia+Regador num time montado chega a uns +15,4 no time médio (com Trevo da Sorte).
+- Falta: retorno do dono jogando. Simulador ficou no scratchpad da sessão (não versionado).
 
 ## Tarefa anterior: Viveiro de Pesquisa (v0.16.0)
 
