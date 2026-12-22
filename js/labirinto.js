@@ -79,13 +79,10 @@ export function gerarPortas(andar, run, dados, colecao, emViagem = () => false) 
   const pool = c.portas.filter((p) => (p.desdeAndar || 0) <= andar + 1 && (p.t !== 'recruta' || (run.time.length < c.plantasMax && livres.length)));
   const escolhidas = [];
   const reliquias = daMochila(run, dados);
-  const bussola = reliquias.find((r) => r.efeito === 'portaExtra');
+  const bussola = reliquias.find((r) => r.efeito === 'portaExtra' && andar + 1 <= r.ateAndar);
   const quantas = c.portasPorAndar + (bussola ? bussola.valor : 0);
-  let tentativas = [...pool];
+  const tentativas = [...pool];
   while (escolhidas.length < quantas && tentativas.length) {
-    // a porta a mais da Bússola nunca é Clareira (senão dava pra fugir de quase toda luta)
-    if (escolhidas.length >= c.portasPorAndar) tentativas = tentativas.filter((p) => !bussola.nunca.includes(p.t));
-    if (!tentativas.length) break;
     const total = tentativas.reduce((s, p) => s + p.peso, 0);
     let r = Math.random() * total;
     const i = tentativas.findIndex((p) => (r -= p.peso) < 0);

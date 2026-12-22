@@ -240,13 +240,11 @@
    "id": "bussola",
    "nome": "Bússola de Cipó",
    "emoji": "🧭",
-   "texto": "Cada andar mostra 4 portas em vez de 3.",
+   "texto": "Até o andar 6, cada andar mostra 4 portas em vez de 3.",
    "gatilho": "portas",
    "efeito": "portaExtra",
    "valor": 1,
-   "nunca": [
-    "descanso"
-   ]
+   "ateAndar": 6
   },
   {
    "id": "regador",
