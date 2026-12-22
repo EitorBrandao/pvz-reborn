@@ -193,11 +193,11 @@
    "id": "colmeia",
    "nome": "Colmeia de Bolso",
    "emoji": "🐝",
-   "texto": "Todo acerto crítico cura a aliada mais ferida em 8% da vida.",
+   "texto": "Todo acerto crítico cura a aliada mais ferida em 3% da vida.",
    "gatilho": "aoCritico",
    "efeito": "curaFerida",
-   "valor": 0.08,
-   "max": 6,
+   "valor": 0.03,
+   "max": 3,
    "flutua": "+{valor}"
   },
   {
@@ -243,17 +243,20 @@
    "texto": "Cada andar mostra 4 portas em vez de 3.",
    "gatilho": "portas",
    "efeito": "portaExtra",
-   "valor": 1
+   "valor": 1,
+   "nunca": [
+    "descanso"
+   ]
   },
   {
    "id": "regador",
    "nome": "Regador da Dona Flora",
    "emoji": "🪣",
-   "texto": "Cada praga derrubada cura o time todo em 4% da vida.",
+   "texto": "Cada praga derrubada cura o time todo em 1,5% da vida.",
    "gatilho": "aoDerrubar",
    "efeito": "curaTime",
-   "valor": 0.04,
-   "max": 4,
+   "valor": 0.015,
+   "max": 2,
    "flutua": "+{valor}"
   },
   {

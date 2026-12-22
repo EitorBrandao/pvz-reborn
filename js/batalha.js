@@ -220,6 +220,7 @@ export function simular(unidades, cfg, semente) {
   // Só valem pro lado das plantas. Cada uma tem teto de disparos por sala ("max"), e nenhuma dispara
   // outra: os efeitos mexem direto nas unidades, sem passar por bater() nem pela cura das habilidades.
   const reliquias = (cfg.reliquias || []).map((r) => ({ ...r, usos: 0 }));
+  let acao = 1; // conta cada ataque (e cada fim de rodada)
   const EFEITO_RELIQUIA = {
     energiaPropria: (r, { autor }) => (autor && autor.vida > 0 ? darEnergia([autor], r.valor) : []),
     energiaAliadas: (r, { alvo }) => darEnergia(vivos('planta').filter((u) => u !== alvo), r.valor),
@@ -259,6 +260,7 @@ export function simular(unidades, cfg, semente) {
     segura(r, { alvo }) {
       if (alvo.vida > 0) return [];
       alvo.vida = 1;
+      alvo.salvaNaAcao = acao;
       return [{ alvo: alvo.uid, vidaDepois: 1 }];
     },
   };
@@ -300,6 +302,7 @@ export function simular(unidades, cfg, semente) {
   // Uma planta perdeu vida: pode ser a hora do Espantalho ou do Sino. Os avisos vão pra "depois",
   // porque o dano precisa aparecer antes na tela.
   function plantaFerida(planta) {
+    if (planta.vida <= 0 && planta.salvaNaAcao === acao) planta.vida = 1; // o Espantalho segura até o fim do ataque inteiro
     const depois = [];
     if (planta.lado === 'planta' && reliquias.length) disparar('quaseCaiu', { alvo: planta }, depois);
     return depois;
@@ -498,6 +501,7 @@ export function simular(unidades, cfg, semente) {
   }
 
   function agir(u) {
+    acao += 1;
     if (u.sono > 0) {
       u.sono -= 1;
       eventos.push({ tipo: 'acao', de: u.uid, dormindo: true, efeitos: [], snap: foto() });
@@ -525,6 +529,7 @@ export function simular(unidades, cfg, semente) {
   // Fim da rodada: veneno e queimadura tiram vida, regeneração cura, e os efeitos perdem 1 rodada.
   function tickStatus() {
     if (acabou()) return;
+    acao += 1;
     const efeitos = [];
     const quedas = []; // pragas que caíram por veneno ou queimadura nesta rodada
     for (const u of unidades) {
@@ -535,7 +540,12 @@ export function simular(unidades, cfg, semente) {
         const dano = Math.min(u.vida, st.valor);
         u.vida -= dano;
         const socorro = plantaFerida(u);
-        if (u.vida === 0) quedas.push({ u, status: structuredClone(u.status) });
+        if (u.vida === 0) {
+          // o que pula leva as rodadas que ainda faltavam (pelo menos 1)
+          const status = structuredClone(u.status);
+          for (const st of Object.values(status)) st.turnos = Math.max(1, st.turnos - 1);
+          quedas.push({ u, status });
+        }
         efeitos.push({ alvo: u.uid, tipo: 'dano', valor: dano, critico: false, absorvido: 0, [nome]: true, porStatus: nome, vidaDepois: u.vida, morreu: u.vida === 0 }, ...socorro);
       }
       const rg = u.status.regeneracao;
@@ -548,7 +558,7 @@ export function simular(unidades, cfg, semente) {
     for (const u of unidades) {
       for (const nome of Object.keys(u.status)) if (--u.status[nome].turnos <= 0) delete u.status[nome];
     }
-    // depois da conta das rodadas, pro efeito que pulou não perder uma rodada nem agir duas vezes
+    // depois da conta das rodadas, pro efeito que pulou só agir a partir da próxima
     for (const q of quedas) pragaCaiu(q.u, null, efeitos, q.status);
     if (efeitos.length) eventos.push({ tipo: 'status', efeitos, snap: foto() });
   }

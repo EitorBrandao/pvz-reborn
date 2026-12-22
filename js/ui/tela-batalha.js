@@ -393,7 +393,7 @@ function mostrarEfeito(ef) {
       if (ef.escudoDepois) v.escudo = ef.escudoDepois;
       if (ef.tonto) v.sono = 1;
       anel(v.x, v.y, '#d9a5ff', raio * 0.4, raio * 1.9, 650);
-      flutuar(v.x, v.y - raio * 1.7, `${r.emoji} ${preencher(r.flutua, { valor: ef.valor })}`, '#e6c4ff', 20);
+      flutuarReliquia(v, ef.alvo, `${r.emoji} ${preencher(r.flutua, { valor: ef.valor })}`);
       break;
     }
     case 'seiva':
@@ -415,6 +415,19 @@ function aplicarFoto(snap) {
 function flutuar(x, y, texto, cor, tam, grande = false) {
   if (pular) return;
   flutuantes.push({ x, y, texto, cor, tam, grande, t0: agora(), dur: (grande ? 1200 : 900) / vel() });
+}
+
+// Aviso de relíquia: vários na mesma unidade ficam empilhados, e nenhum sai pelos lados do campo.
+function flutuarReliquia(v, uid, texto) {
+  if (pular) return;
+  const tam = 20;
+  const naFila = flutuantes.filter((f) => f.reliquia === uid).length;
+  ctx.font = `900 ${tam * 1.25}px "Trebuchet MS", sans-serif`;
+  const meia = ctx.measureText(texto).width / 2 + 8;
+  const x = Math.max(meia, Math.min(W - meia, v.x));
+  // abaixo da unidade: em cima ficam o dano, a cura e o nome do efeito
+  flutuar(x, v.y + raio * 1.2 + 45 + naFila * 26, texto, '#e6c4ff', tam);
+  flutuantes[flutuantes.length - 1].reliquia = uid;
 }
 
 function estourar(x, y, quantidade, cores, forma = 'bola') {
