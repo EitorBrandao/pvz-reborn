@@ -2,7 +2,14 @@
 
 Memória entre sessões. Máximo 40 linhas por tarefa. Sessão nova: leia isto primeiro.
 
-## Tarefa atual: Viveiro de Pesquisa (v0.16.0, em teste)
+## Tarefa atual: Relíquias do Labirinto (aguardando aprovação do dono)
+
+- Artefato antes/depois: https://claude.ai/artifact/NTzBxvKCXdUpTu6mCyqGKL (batalha animada, 4 telas, lista das 12, regras). Código do jogo ainda NÃO mexido.
+- Do texto do dono: Raiz Faminta, Colmeia de Bolso, Casca de Noz, Frasco Rachado, Espantalho Velho, Bússola de Cipó. Sugeridas por Claude: Regador da Dona Flora, Ferrão Guardado, Cabaça Cheia, Esporo Dormido, Sino Rachado, Lanterna de Vagalume.
+- Propostas a confirmar: Elite troca a bênção comum por relíquia em 25%; mochila cheia (3) = Elite não oferece; chefes dos andares 4 e 8 sorteados sem repetir; escudo da Noz soma (Vitória-Régia dá escudo, não cura); faixa de vitória = até +10 pontos sobre hoje com 1 peça e até +15 com dupla.
+- Falta: aprovação; depois JSON, labirinto.js, batalha.js, estado.js (completar() dentro de labirinto e run), telas, sons, regra no revisor, simulação e teste por subagente, versão nova.
+
+## Tarefa anterior: Viveiro de Pesquisa (v0.16.0)
 
 - Aprovado pelo dono (artefato antes/depois): 8 nós em 4 ramos (Horta, Expedição, Campanha, Geral), de 4h a 3 dias. Custos em moedas, Fibra, Pétala Rara e Sementes do Labirinto. Libera no nível 10 (`nivelMin` em `data/viveiro.json`).
 - Feito: `data/viveiro.json`, campo `viveiro` no save (com `limparViveiro` no `completar()`), funções em `js/estado.js` (iniciarPesquisa, viveiroInfo, efeitoViveiro, vasos, maxPlantasExpedicao, folegoMax, tonicoVezes, moedasDaMuda), tela `js/ui/tela-viveiro.js`, botão 🌳 na horta, pesquisa pronta no resumo da Ronda, som `pesquisa`, música `viveiro`, regra no revisor.
